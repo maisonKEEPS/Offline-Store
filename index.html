@@ -535,7 +535,7 @@ body{background:linear-gradient(var(--veil),var(--veil)),var(--store) center/cov
 .rs-wrap{overflow-x:auto;background:#fff;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .rs-wrap.wkb{margin-bottom:.6rem}
 .rs{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;color:#111;font:500 .66rem/1.15 "IBM Plex Sans Thai","Source Code Pro",sans-serif}
-.rs.m{min-width:calc(92px + 31 * 34px)}
+.rs.m{min-width:calc(92px + 31 * 40px)}
 .rs:not(.m){min-width:520px}
 .rs th,.rs td{border-right:1px solid #ECECEC;border-bottom:1px solid #ECECEC;text-align:center;padding:0;height:30px}
 .rs .nm{position:sticky;left:0;z-index:2;background:#fff;width:92px;text-align:left;padding:0 .5rem;font-weight:700;font-size:.7rem;border-right:1px solid #D9D9D9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -549,7 +549,7 @@ body{background:linear-gradient(var(--veil),var(--veil)),var(--store) center/cov
 .rs tr.dh th.td{background:#D7141A;color:#fff}.rs tr.dh th.td b{color:#fff}
 .rs td.we,.rs td.e.we{background:#FAFAFA}
 .rs td.td{box-shadow:inset 2px 0 0 #D7141A,inset -2px 0 0 #D7141A}
-.rs td.w span{display:block;font-weight:600;font-size:.62rem;letter-spacing:-.01em}
+.rs td.w span{display:block;font-weight:600;font-size:.6rem;letter-spacing:-.02em}
 .rs td.w span+span{opacity:.7}
 .rs td.o{color:#D7141A;font-weight:700;font-size:.6rem}
 .rs td.a{color:#777;font-size:.6rem}
@@ -559,7 +559,7 @@ body{background:linear-gradient(var(--veil),var(--veil)),var(--store) center/cov
 .rs tr.ft .nm{background:#FFF8E6}
 .rs tr:hover td,.rs tr:hover .nm{filter:brightness(.96)}
 .rs tr.tot td,.rs tr.tot th{background:#F6F6F6;font-weight:700;color:#333;height:24px;border-top:1px solid #D9D9D9}
-@media (max-width:700px){.rs.m{min-width:calc(78px + 31 * 32px)}.rs .nm{width:78px}}
+@media (max-width:700px){.rs.m{min-width:calc(78px + 31 * 38px)}.rs .nm{width:78px}}
 /* ===== Solid black background (overrides the store photo) ===== */
 html,body{background:#000 !important;background-color:#000 !important}
 .login{background:#000 !important}
@@ -704,7 +704,7 @@ const store = {
 
 /* ---------- backend: Apps Script when deployed, in-memory demo otherwise ---------- */
 /* Where the page runs: inside Google (Apps Script) or on GitHub Pages (calls the Apps Script web app below). */
-const API_URL = "https://script.google.com/macros/s/AKfycbyYYNxMYDsTjiUAvWVyUj15n7uD2fuOE0nHE4sfJ6a9oII7T46DF-uLFq11fNpefhNEvA/exec";   // GitHub Pages copy only: paste this system's web app link (…/exec). Ignored inside Google.
+const API_URL = "https://script.google.com/macros/s/AKfycbyYYNxMYDsTjiUAvWVyUj15n7uD2fuOE0nHE4sfJ6a9oII7T46DF-uLFq11fNpefhNEvA/exec"   // GitHub Pages copy only: paste this system's web app link (…/exec). Ignored inside Google.
 const IN_GOOGLE = typeof google !== "undefined" && google.script && google.script.run;
 const REMOTE = !IN_GOOGLE && /^https:\/\/script\.google\.com\/.+\/exec/.test(API_URL);
 const LIVE = IN_GOOGLE || REMOTE;
@@ -1197,13 +1197,13 @@ function renderRoster(pub, el){
   if (pub && pub.layout === "flagship" && pub.codes) return renderFlagship(pub, el);
   const me = myName(), t = today(), dates = monthDaysOf(pub.month || S.ym).filter(Boolean), mode = S.rmode || "month";
   const val = (d, n) => (pub.days[d] || {})[n] || "";
-  const isOff = v => /^(DAY OFF|OFF)$/i.test(v), isAv = v => /^(AV|AVAILABLE)$/i.test(v), isRq = v => /^RQ$/i.test(v);
+  const isOff = v => /^(DAY OFF|OFF|PH|AL|SL)$/i.test(v), isAv = v => /^(AV|AVAILABLE)$/i.test(v), isRq = v => /^RQ$/i.test(v);
   const isWork = v => v && !isOff(v) && !isAv(v) && !isRq(v);
   /* cell: time → two lines (start / end); OFF / AV / RQ → small label */
   const cell = (d, n) => {
     const v = val(d, n), wkend = [0,6].includes(parseDate(d).getDay()) ? " we" : "", td = d === t ? " td" : "";
     if (!v) return '<td class="e'+wkend+td+'"></td>';
-    const m = String(v).match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/), hm = (h, mi) => String(+h) + (mi === "00" ? "" : ":" + mi);
+    const m = String(v).match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/), hm = (h, mi) => String(h).padStart(2, "0") + ":" + mi;   /* full time: 09:30 / 18:30 */
     const col = (pub.colors && pub.colors[v]) || "#FFFFFF";
     if (m) return '<td class="w'+wkend+td+'" title="'+esc(n+' · '+d+' · '+v)+'" style="background:'+esc(col)+'"><span>'+hm(m[1],m[2])+'</span><span>'+hm(m[3],m[4])+'</span></td>';
     const k = isOff(v) ? "o" : isAv(v) ? "a" : isRq(v) ? "r" : "x";
@@ -1232,7 +1232,7 @@ function renderRoster(pub, el){
   }
   const ho = dates.map(d => holOn(d) ? parseDate(d).getDate()+' '+holOn(d) : "").filter(Boolean);
   h += '<p class="pubnote">'+(pub.preview ? '<b class="ret">PREVIEW · not published yet</b> · submitted ' : 'Published ')+esc(fmtAt(pub.at))+
-    '. ตัวเลขหลังชื่อ = จำนวนวันทำงาน · แถวล่าง = จำนวนคนเข้ากะแต่ละวัน · แตะช่องเพื่อดูเวลาเต็ม'+(ho.length ? ' · วันหยุด: '+esc(ho.join(", ")) : '')+'</p>';
+    '. ตัวเลขหลังชื่อ = จำนวนวันทำงาน · แถวล่าง = จำนวนคนเข้ากะแต่ละวัน'+(ho.length ? ' · วันหยุด: '+esc(ho.join(", ")) : '')+'</p>';
   const box = el || $("rosterView");
   box.innerHTML = h;
   box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { S.rmode = b.dataset.rm; try{ localStorage.setItem("rmode", S.rmode); }catch(e){} renderRoster(pub, el); });
