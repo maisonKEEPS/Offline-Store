@@ -564,7 +564,7 @@ body{background:linear-gradient(var(--veil),var(--veil)),var(--store) center/cov
 .inc-sum p{color:#aaa;font-size:.75rem;margin:.6rem 0 0;font-family:"IBM Plex Sans Thai",sans-serif;text-transform:none}
 .inc-sum .btn{margin-top:.8rem;background:transparent;color:#fff;border-color:#444}
 .inc-auto{display:inline-block;background:#E8F0FE;color:#123a7a;border-radius:999px;padding:.05rem .5rem;font-size:.68rem;font-weight:600;margin-left:.3rem;vertical-align:1px}
-.inc-store{display:grid;grid-template-columns:1fr 1fr auto;gap:.7rem;align-items:start}.inc-store .btn{margin-top:1.45rem}
+.inc-store{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:.7rem;align-items:start}.inc-store .btn{margin-top:1.45rem}
 @media (max-width:640px){.inc-store{grid-template-columns:1fr}.inc-store .btn{margin-top:0}.inc-conf{flex-direction:column;align-items:flex-start;gap:.2rem}}
 .inc-t td.num,.inc-t th.num{text-align:right;font-family:"Source Code Pro",monospace}
 .inc-t .tg{display:inline-block;border-radius:6px;padding:.05rem .45rem;font-size:.72rem;font-weight:700}
@@ -840,16 +840,18 @@ const api = IN_GOOGLE ? {
       const ym = (b && /^\d{4}-\d{2}$/.test(b)) ? b : today.slice(0,7);
       window.__incD = window.__incD || {};
       if (fn === "incSave"){ if (!me.isManager) return wait({ok:false, msg:"เฉพาะ Manager เท่านั้น"});
-        window.__incD[ym+"|"+c] = { sales: Number(String(d||"").replace(/,/g,""))||0, teamPts: String(e||"").trim()==="" ? null : Number(e), by: me.name, at: today+" 10:00" }; }
-      const rule = {rate:0.02, minSales:3000000, bonusPerDay:80, pts:{ft:1, pt:0.8}};
+        window.__incD[ym+"|"+c] = { sales: Number(String(d||"").replace(/,/g,""))||0, teamPts: String(e||"").trim()==="" ? null : Number(e), min: Number(String(f||"").replace(/,/g,""))||0, by: me.name, at: today+" 10:00" }; }
+      const rule = {rate:0.02, bonusPerDay:80, pts:{ft:1, pt:0.8}};
       const people = [{name:"KRATAI",type:"Full Time",days:24,lateS:0,lateL:0,noIn:[],noOut:[]},{name:"MIA",type:"Part Time",days:14,lateS:1,lateL:1,noIn:[],noOut:[ym+"-12"]},{name:"POP",type:"Part Time",days:16,lateS:0,lateL:0,noIn:[],noOut:[]},{name:"NATALIE",type:"Part Time",days:12,lateS:2,lateL:0,noIn:[],noOut:[]}].map(p => Object.assign(p,{forgot:p.noIn.length+p.noOut.length, branches:["Central Ladprao"]}));
       const autoPts = people.reduce((t,p) => t + p.days*(/full/i.test(p.type)?1:0.8), 0);
       const store = br => { const s = window.__incD[ym+"|"+br] || (br === "Central Ladprao" ? {sales:3850000, teamPts:null, by:"MANAGER", at:ym+"-03 10:00"} : null);
-        return { branch: br, sales: s ? s.sales : 0, teamPts: s ? s.teamPts : null, teamPtsAuto: br === "Central Ladprao" ? Math.round(autoPts*10)/10 : 0, set: !!s, by: s ? s.by : "", at: s ? s.at : "" }; };
+        const mn = (s && s.min) || (br === "Mega Bangna" ? 2000000 : 3000000);
+        return { branch: br, minSales: mn, minLabel: mn.toLocaleString("en-US"), sales: s ? s.sales : 0, teamPts: s ? s.teamPts : null, teamPtsAuto: br === "Central Ladprao" ? Math.round(autoPts*10)/10 : 0, set: !!s, by: s ? s.by : "", at: s ? s.at : "" }; };
       if (me.isManager) return wait({ok:true, msg: fn === "incSave" ? "บันทึกยอดของ "+c+" แล้ว" : undefined, data:{ month:ym, today, manager:true, rule,
         branches: ["Central Ladprao","Mega Bangna"].map(br => Object.assign(store(br), {people: br === "Central Ladprao" ? people : []})) }});
       const mine = people.find(p => p.name === me.name) || {name:me.name, type:"Part Time", days:0, lateS:0, lateL:0, noIn:[], noOut:[], forgot:0};
-      return wait({ok:true, data:{ month:ym, today, manager:false, rule, me:mine, store: store(me.branch) }}); }
+      const st = store(me.branch); st.eligible = st.set ? st.sales >= st.minSales : null; delete st.minSales; st.minLabel = "xxx";
+      return wait({ok:true, data:{ month:ym, today, manager:false, rule, me:mine, store: st }}); }
     if (fn === "attLoad" || fn === "leaveAdd" || fn === "leaveDelete" || fn === "attWriteNow"){ if (!me) return wait({ok:false, auth:false});
       if (fn === "attWriteNow") return wait({ok:true, msg:'สร้างแท็บ "Attendance '+(b||today.slice(0,7))+'" ใน Google Sheet แล้ว (ตัวอย่าง)'});
       const ym0 = (fn === "attLoad" && b) ? b : today.slice(0,7);
@@ -1694,7 +1696,7 @@ const incComma = v => { const c = String(v).replace(/[^0-9.]/g, ""); const [i, d
 /** The incentive rules (same as the PC Incentive Calculator). */
 function incCalc(x, rule){
   const sales = incN(x.sales), team = incN(x.teamPts), days = Math.floor(incN(x.days));
-  const eligible = sales >= rule.minSales, pool = eligible ? sales * rule.rate : 0;
+  const eligible = x.eligible != null ? !!x.eligible : (x.minSales != null ? sales >= x.minSales : true), pool = eligible ? sales * rule.rate : 0;
   const pts = x.type === "ft" ? rule.pts.ft : rule.pts.pt, myPts = days * pts;
   const perPt = team > 0 ? pool / team : 0, comm = myPts * perPt;
   const fails = []; let warning = false;
@@ -1751,16 +1753,16 @@ function renderIncent(){
 
 /* ---------- staff: my incentive ---------- */
 function renderIncentMine(el, d){
-  const v = S.incEdit || (S.incEdit = incDefaults(d)), st = d.store || {}, m = d.me || {}, R = d.rule;
+  const v = S.incEdit || (S.incEdit = incDefaults(d)), st = d.store || {}, m = d.me || {}, R = d.rule, minTxt = st.minLabel || "xxx";
   const auto = (txt) => '<span class="inc-auto">'+txt+'</span>';
   const sel = (id, good, opts) => '<select id="'+id+'" data-good="'+good+'">'+opts.map(o => '<option value="'+o[0]+'"'+(v[id] === o[0] ? ' selected' : '')+'>'+o[1]+'</option>').join("")+'</select>';
   const missing = [].concat(m.noIn || [], m.noOut || []).sort().map(dShort).join(", ");
   let h = incHead(d, esc(st.branch || "")+' · คำนวณจากข้อมูลลงเวลาของเดือนนี้ แก้ตัวเลขได้');
   h += '<div class="clk-card"><div class="inc-sec"><i>1</i><h3>Sales Commission</h3></div>'+
-    '<p class="inc-rule">Team Pool = 2% ของ Net Sales (Net Sales ต้องถึง 3,000,000 บาท) · Full-Time 1 point/วัน · Part-Time 0.8 point/วัน</p>'+
+    '<p class="inc-rule">Team Pool = 2% ของ Net Sales (Net Sales ต้องถึง '+esc(minTxt)+' บาท) · Full-Time 1 point/วัน · Part-Time 0.8 point/วัน</p>'+
     '<div class="inc-grid">'+
-      '<div class="inc-f"><label for="incSales">Total Net Sales ของร้าน</label><div class="inc-u"><input id="incSales" inputmode="decimal" value="'+esc(incComma(v.sales))+'" placeholder="0"><em>บาท</em></div>'+
-        '<small>'+(st.set ? 'Manager กรอกไว้ '+(st.at ? '· '+esc(st.at) : '') : 'Manager ยังไม่ได้กรอกยอดของเดือนนี้ ลองใส่ตัวเลขเองได้')+'</small></div>'+
+      '<div class="inc-f"><label for="incSales">Total Net Sales ของร้าน</label><div class="inc-u"><input id="incSales" value="'+esc(v.sales ? incComma(v.sales) : "")+'" placeholder="รอ Manager กรอก" readonly><em>บาท</em></div>'+
+        '<small>'+(st.set ? 'Manager กรอกไว้ '+(st.at ? '· '+esc(st.at) : '') : 'Manager ยังไม่ได้กรอกยอดของเดือนนี้')+'</small></div>'+
       '<div class="inc-f"><label for="incTeam">Total Working Point ของทีม</label><div class="inc-u"><input id="incTeam" inputmode="decimal" value="'+esc(v.teamPts)+'" placeholder="0"><em>point</em></div>'+
         '<small>'+(st.set && st.teamPts != null ? 'จาก Manager' : 'ประมาณจากระบบลงเวลา: <b>'+(st.teamPtsAuto || 0)+'</b> point')+'</small></div>'+
       '<div class="inc-f"><span class="lb">ประเภทพนักงาน</span><div class="inc-seg"><button type="button" data-it="ft" class="'+(v.type === "ft" ? "on" : "")+'">Full-Time<small>1 point / วัน</small></button><button type="button" data-it="pt" class="'+(v.type === "pt" ? "on" : "")+'">Part-Time<small>0.8 point / วัน</small></button></div></div>'+
@@ -1785,12 +1787,12 @@ function renderIncentMine(el, d){
   const read = () => { Object.assign(v, { sales: $("incSales").value, teamPts: $("incTeam").value, days: $("incDays").value, forgot: $("incForgot").value,
     swap: $("incSwap").value, lateS: $("incLateS").value, lateL: $("incLateL").value, c1: $("c1").value, c3: $("c3").value, c5: $("c5").value }); };
   const upd = () => {
-    read(); const c = incCalc(v, R);
+    read(); const c = incCalc(Object.assign({}, v, { eligible: st.eligible, minSales: st.minSales }), R);
     ["c1","c3","c5"].forEach(id => { const x = $(id); x.className = x.value === x.dataset.good ? "good" : "bad"; });
     $("incForgot").classList.toggle("bad", incN(v.forgot) > 3); $("incSwap").classList.toggle("bad", incN(v.swap) > 2);
     $("incLateS").classList.toggle("bad", incN(v.lateS) > 3); $("incLateL").classList.toggle("bad", incN(v.lateL) > 3);
     const cc = $("incCommCalc");
-    if (c.sales && !c.eligible) cc.innerHTML = '<span class="no">Net Sales '+incF2(c.sales)+' บาท ยังไม่ถึง 3,000,000 บาท จึงไม่มี Commission เดือนนี้</span><br>ขาดอีก <b>'+incF2(R.minSales - c.sales)+'</b> บาท';
+    if (c.sales && !c.eligible) cc.innerHTML = '<span class="no">Net Sales '+incF2(c.sales)+' บาท ยังไม่ถึงเกณฑ์ '+esc(minTxt)+' บาท จึงไม่มี Commission เดือนนี้</span>';
     else if (c.sales && c.team && c.days) cc.innerHTML = 'Team Pool = '+incF2(c.sales)+' × 2% = <b>'+incF2(c.pool)+'</b> บาท<br>Commission ต่อ 1 point = '+incF2(c.pool)+' ÷ '+c.team+' = <b>'+incF2(c.perPt)+'</b> บาท<br>'+
       'Working Point ของฉัน = '+c.days+' วัน × '+c.pts+' = <b>'+c.myPts.toLocaleString("th-TH", {maximumFractionDigits:1})+'</b> point<br>Commission ของฉัน = <b>'+incF2(c.comm)+'</b> บาท'+
       (c.myPts > c.team ? '<br><span class="no">Point ของคุณมากกว่า point รวมของทีม ตรวจสอบตัวเลขอีกครั้ง</span>' : '');
@@ -1800,7 +1802,7 @@ function renderIncentMine(el, d){
     else if (a.state === "warn") st2.innerHTML = 'รอ Manual Review<p>สาย ≤ 5 นาที '+a.s+' ครั้ง / สาย > 5 นาที '+a.l+' ครั้ง อยู่ในเกณฑ์ที่หัวหน้าต้องพิจารณา ถ้าผ่านจะได้ '+incF2(a.full)+' บาท</p>';
     else if (a.state === "bad") st2.innerHTML = 'ไม่ได้ Attendance Bonus'+(a.warning ? ' + ออกใบเตือน' : '')+'<ul>'+a.fails.map(f => '<li>'+esc(f)+'</li>').join("")+'</ul>';
     else st2.textContent = 'กรอกจำนวนวันทำงานจริงเพื่อดูผล';
-    $("incSComm").textContent = (c.sales && !c.eligible) ? '0.00 (ยอดไม่ถึง 3 ล้าน)' : incF2(c.comm);
+    $("incSComm").textContent = (c.sales && !c.eligible) ? '0.00 (ยอดไม่ถึงเกณฑ์)' : incF2(c.comm);
     $("incSAtt").textContent = c.pending ? 'รอ review ('+incF2(c.pending)+')' : incF2(a.amount);
     $("incSTot").textContent = incF0(c.total) + (c.pending ? "+" : "");
     $("incSNote").textContent = c.pending ? 'ถ้าผ่าน Manual Review ยอดรวมจะเป็น '+incF2(c.total + c.pending)+' บาท · ยอดจริงยึดตามที่ HR สรุป' : 'ตัวเลขนี้เป็นการประมาณเบื้องต้น ยอดจริงยึดตามที่ HR สรุป';
@@ -1821,26 +1823,27 @@ function renderIncentTeam(el, d){
     h += '<div class="clk-card"><div class="at-th"><h3>'+esc(b.branch)+'</h3>'+(b.set ? '<span class="at-muted">บันทึกโดย '+esc(b.by)+' · '+esc(b.at)+'</span>' : '<span class="at-muted">ยังไม่ได้กรอกยอดเดือนนี้</span>')+'</div>';
     h += '<div class="inc-store">'+
       '<div class="inc-f"><label>Net Sales</label><div class="inc-u"><input data-ms="'+bi+'" inputmode="decimal" value="'+esc(b.sales ? incComma(b.sales) : "")+'" placeholder="0"'+(edit ? '' : ' readonly')+'><em>บาท</em></div></div>'+
+      '<div class="inc-f"><label>ยอดขั้นต่ำ (เกณฑ์ Commission)</label><div class="inc-u"><input data-mm="'+bi+'" inputmode="decimal" value="'+esc(incComma(b.minSales || ""))+'" placeholder="0"'+(edit ? '' : ' readonly')+'><em>บาท</em></div><small>แต่ละสาขาตั้งได้ไม่เท่ากัน</small></div>'+
       '<div class="inc-f"><label>Team Points</label><div class="inc-u"><input data-mt="'+bi+'" inputmode="decimal" value="'+esc(b.teamPts != null ? b.teamPts : "")+'" placeholder="'+b.teamPtsAuto+'"'+(edit ? '' : ' readonly')+'><em>point</em></div>'+
         '<small>จากระบบลงเวลา: <b>'+b.teamPtsAuto+'</b> point (เว้นว่าง = ใช้ค่านี้)</small></div>'+
       (edit ? '<button class="btn primary" data-save="'+bi+'" type="button">บันทึก</button>' : '<span></span>')+'</div>';
     if (b.people.length){
       h += '<div class="clk-tw" style="margin-top:.8rem"><table class="clk-t inc-t"><thead><tr><th>Name</th><th class="num">วัน</th><th class="num">Point</th><th class="num">Commission</th><th class="num">สาย ≤5</th><th class="num">สาย >5</th><th class="num">ลืมลงเวลา</th><th>Attendance</th><th class="num">รวม (ประมาณ)</th></tr></thead><tbody>'+
         b.people.map(p => { const t = /full/i.test(p.type) ? "ft" : "pt";
-          const c = incCalc({ sales: b.sales, teamPts: team, type: t, days: p.days, forgot: p.forgot, swap: 0, lateS: p.lateS, lateL: p.lateL, c1: "yes", c3: "no", c5: "no" }, R);
+          const c = incCalc({ sales: b.sales, minSales: b.minSales, teamPts: team, type: t, days: p.days, forgot: p.forgot, swap: 0, lateS: p.lateS, lateL: p.lateL, c1: "yes", c3: "no", c5: "no" }, R);
           const tag = c.att.state === "good" ? '<span class="tg good">ได้ '+incF0(c.att.amount)+'</span>' : c.att.state === "warn" ? '<span class="tg warn">รอ review</span>' : c.att.state === "bad" ? '<span class="tg bad">ไม่ได้</span>' : '–';
           return '<tr><td><b>'+esc(p.name)+'</b> '+typeTag(p.type)+'</td><td class="num">'+p.days+'</td><td class="num">'+c.myPts.toLocaleString("th-TH",{maximumFractionDigits:1})+'</td><td class="num">'+(c.eligible ? incF0(c.comm) : '–')+'</td>'+
             '<td class="num">'+p.lateS+'</td><td class="num">'+p.lateL+'</td><td class="num">'+p.forgot+'</td><td>'+tag+'</td><td class="num"><b>'+incF0(c.total)+(c.pending ? '+' : '')+'</b></td></tr>'; }).join("")+
-        '</tbody></table></div><p class="at-muted">คิดจากระบบลงเวลา ยังไม่รวมเงื่อนไขที่ระบบไม่รู้ (ขาดงานไม่แจ้ง, สลับกะ, ใบเตือน) · '+(b.sales && b.sales < R.minSales ? 'ยอดยังไม่ถึง 3,000,000 บาท จึงไม่มี Commission' : 'Commission = Net Sales × 2% ÷ Team Points × Point')+'</p>';
+        '</tbody></table></div><p class="at-muted">คิดจากระบบลงเวลา ยังไม่รวมเงื่อนไขที่ระบบไม่รู้ (ขาดงานไม่แจ้ง, สลับกะ, ใบเตือน) · '+(b.sales && b.sales < b.minSales ? 'ยอดยังไม่ถึงเกณฑ์ '+esc(b.minLabel)+' บาท จึงไม่มี Commission' : 'Commission = Net Sales × 2% ÷ Team Points × Point')+'</p>';
     } else h += '<p class="at-muted" style="margin-top:.6rem">ยังไม่มีตารางที่ประกาศหรือข้อมูลลงเวลาในเดือนนี้</p>';
     h += '</div>';
   });
   el.innerHTML = h;
-  el.querySelectorAll("[data-ms]").forEach(x => x.addEventListener("input", e => { e.target.value = incComma(e.target.value); }));
+  el.querySelectorAll("[data-ms],[data-mm]").forEach(x => x.addEventListener("input", e => { e.target.value = incComma(e.target.value); }));
   el.querySelectorAll("[data-save]").forEach(btn => btn.onclick = async () => {
     const i = btn.dataset.save, b = d.branches[+i];
     btn.disabled = true;
-    try { const r = await api.call("incSave", S.token, d.month, b.branch, el.querySelector('[data-ms="'+i+'"]').value, el.querySelector('[data-mt="'+i+'"]').value);
+    try { const r = await api.call("incSave", S.token, d.month, b.branch, el.querySelector('[data-ms="'+i+'"]').value, el.querySelector('[data-mt="'+i+'"]').value, el.querySelector('[data-mm="'+i+'"]').value);
       toast(r.msg || (r.ok ? "บันทึกแล้ว" : "บันทึกไม่สำเร็จ")); if (r.ok && r.data){ S.inc = r.data; render(); } }
     catch (e) { toast("บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่"); }
     finally { btn.disabled = false; }
