@@ -1539,7 +1539,12 @@ const avatar = (x, cls) => x.photo ? '<img class="'+cls+'" src="'+x.photo+'" alt
 async function contactsRefresh(){
   if (S.ctLoading) return; S.ctLoading = true;
   try { const r = await api.call("contactsLoad", S.token);
-    if (r && r.ok){ S.contacts = r.data; if (S.data) render(); }
+    if (r && r.ok){
+      /* one card per person: same nickname + branch = same person (rows pasted twice, or listed by both systems) */
+      const seen = {}, list = [];
+      (r.data.list || []).forEach(c => { const k = (String(c.nick || c.name || "").trim() + "|" + String(c.branch || "").trim()).toUpperCase();
+        if (!seen[k]) { seen[k] = c; list.push(c); } else if (!seen[k].photo && c.photo) Object.assign(seen[k], c); });
+      r.data.list = list; S.contacts = r.data; if (S.data) render(); }
     else if (r && r.auth === false) showLogin("Please sign in again."); }
   catch (e) { console.error(e); S.contacts = { list: [], error: true }; if (S.data) render(); }
   finally { S.ctLoading = false; }
