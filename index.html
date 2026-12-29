@@ -525,6 +525,11 @@ body{background:linear-gradient(var(--veil),var(--veil)),var(--store) center/cov
 
 
 /* ===== Incentive ===== */
+.inc-bcard{padding-top:0;overflow:hidden;border-left:6px solid var(--bc)}
+.inc-bh{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;margin:0 -1.1rem .9rem -1.1rem;padding:.75rem 1.1rem;background:var(--bc);color:#fff}
+.inc-bh h3{margin:0;color:#fff;font-size:1.05rem;letter-spacing:.06em}
+.inc-bh span{font:500 .75rem "IBM Plex Sans Thai",sans-serif;text-transform:none;color:rgba(255,255,255,.9)}
+.inc-bh span.nos{background:rgba(255,255,255,.2);border-radius:999px;padding:.15rem .6rem;color:#fff}
 .inc-conf{display:flex;gap:.6rem;align-items:center;background:#D7141A;color:#fff;border-radius:12px;padding:.6rem .9rem;margin-bottom:1rem;font-size:.82rem}
 .inc-conf b{font-family:"Source Code Pro",monospace;letter-spacing:.14em;text-transform:uppercase;font-size:.72rem;white-space:nowrap}
 .inc-sec{display:flex;align-items:center;gap:.6rem;margin-bottom:.2rem}
@@ -1691,6 +1696,8 @@ async function publish(on){
 const incN = v => { const n = parseFloat(String(v == null ? "" : v).replace(/,/g, "")); return isFinite(n) && n > 0 ? n : 0; };
 const incF2 = n => Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const incF0 = n => "฿" + Math.round(n || 0).toLocaleString("th-TH");
+const INC_COLORS = { "Central Ladprao":"#D7141A", "Central World":"#1F5FD1", "Mega Bangna":"#1E8A4C", "Central Pinklao":"#E07B00", "Gaysorn Amarin":"#7A3FC2", "Pop-up CTW":"#D23A82", "maison KEEPS Office":"#555" };
+const incColor = b => INC_COLORS[b] || ["#0E8C8C","#8A5A2B","#3B4BA8","#B03060"][[...String(b)].reduce((t, c) => t + c.charCodeAt(0), 0) % 4];
 const incComma = v => { const c = String(v).replace(/[^0-9.]/g, ""); const [i, d] = c.split("."); const g = (i || "").replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ","); return d !== undefined ? g + "." + d.slice(0, 2) : g; };
 
 /** The incentive rules (same as the PC Incentive Calculator). */
@@ -1820,7 +1827,7 @@ function renderIncentTeam(el, d){
   let h = incHead(d, edit ? 'กรอก Net Sales และ Team Points ของแต่ละสาขา พนักงานจะเห็นยอดของสาขาตัวเองในเมนู Incentive' : 'ยอดและการประมาณ Incentive ของแต่ละสาขา');
   d.branches.forEach((b, bi) => {
     const team = b.teamPts != null ? b.teamPts : b.teamPtsAuto;
-    h += '<div class="clk-card"><div class="at-th"><h3>'+esc(b.branch)+'</h3>'+(b.set ? '<span class="at-muted">บันทึกโดย '+esc(b.by)+' · '+esc(b.at)+'</span>' : '<span class="at-muted">ยังไม่ได้กรอกยอดเดือนนี้</span>')+'</div>';
+    h += '<div class="clk-card inc-bcard" style="--bc:'+incColor(b.branch)+'"><div class="inc-bh"><h3>'+esc(b.branch)+'</h3>'+(b.set ? '<span>✓ บันทึกโดย '+esc(b.by)+' · '+esc(b.at)+'</span>' : '<span class="nos">ยังไม่ได้กรอกยอดเดือนนี้</span>')+'</div>';
     h += '<div class="inc-store">'+
       '<div class="inc-f"><label>Net Sales</label><div class="inc-u"><input data-ms="'+bi+'" inputmode="decimal" value="'+esc(b.sales ? incComma(b.sales) : "")+'" placeholder="0"'+(edit ? '' : ' readonly')+'><em>บาท</em></div></div>'+
       '<div class="inc-f"><label>ยอดขั้นต่ำ (เกณฑ์ Commission)</label><div class="inc-u"><input data-mm="'+bi+'" inputmode="decimal" value="'+esc(incComma(b.minSales || ""))+'" placeholder="0"'+(edit ? '' : ' readonly')+'><em>บาท</em></div><small>แต่ละสาขาตั้งได้ไม่เท่ากัน</small></div>'+
