@@ -303,13 +303,13 @@ header.top h1{font-size:clamp(1.05rem,2.4vw,1.45rem)}
 :root[data-theme="dark"] .brand img.logo{filter:invert(1)}
 
 /* company holidays */
-:root{--hol:#FFE27A;--hol-soft:#FFF5CC;--hol-ink:#000000}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--hol:#F2D35B;--hol-soft:#3A3212;--hol-ink:#000000}}
-:root[data-theme="dark"]{--hol:#F2D35B;--hol-soft:#3A3212;--hol-ink:#000000}
-.day.hol{background:var(--hol-soft)}
+:root{--hol:#FFD43B;--hol-soft:#FFEFA8;--hol-ink:#000000}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--hol:#FFD43B;--hol-soft:#5A4A10;--hol-ink:#000000}}
+:root[data-theme="dark"]{--hol:#FFD43B;--hol-soft:#5A4A10;--hol-ink:#000000}
+.day.hol{background:var(--hol-soft);box-shadow:inset 0 0 0 2px var(--hol)}
 .day.hol.need{background:var(--hol-soft);box-shadow:inset 0 0 0 2px var(--need,#D7141A)}
 .hl{display:block;font-size:.6rem;font-weight:700;line-height:1.25;color:#000;background:var(--hol);border-radius:3px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
-@media (max-width:640px){.hl{font-size:0;padding:0;height:4px;border-radius:2px}}
+@media (max-width:640px){.hl{font-size:.5rem;padding:1px 3px;letter-spacing:0}}
 .holbox b{color:#000}
 .holbox{border:1.5px solid var(--hol);background:var(--hol);color:#000;border-radius:var(--radius-m);padding:.7rem .9rem;margin-bottom:.9rem;font-size:.85rem}
 .rt tr.wk td.holc{background:var(--hol);color:#000;border-color:var(--hol)}
@@ -871,7 +871,7 @@ const branchBookings = () => { const b = branch(); return b && S.data ? S.data.b
 const bookedOn = date => branchBookings().filter(x => x.date === date);
 const needsOf = () => { const b = branch(); return b && S.data && S.data.needs ? S.data.needs.filter(n => n.branch === b.id) : []; };
 const needOn = date => needsOf().find(n => n.date === date);
-/* Company holidays (from the 2569 / 2026 announcement). Add next year's dates here. */
+/* Company holidays (2569 / 2026 and 2570 / 2027 announcements). Add next year's dates here. */
 const HOLIDAYS = {
   "2026-01-01": "New Year's Day",
   "2026-01-02": "Special Holiday",
@@ -886,7 +886,21 @@ const HOLIDAYS = {
   "2026-08-12": "Queen Mother's Birthday & Mother's Day",
   "2026-10-13": "King Bhumibol Memorial Day",
   "2026-12-07": "Father's Day (substitute)",
-  "2026-12-31": "New Year's Eve"
+  "2026-12-31": "New Year's Eve",
+  /* 2570 / 2027 announcement */
+  "2027-01-01": "New Year's Day",
+  "2027-04-13": "Songkran Festival",
+  "2027-04-14": "Songkran Festival",
+  "2027-04-15": "Songkran Festival",
+  "2027-05-03": "National Labour Day (substitute)",
+  "2027-05-04": "Coronation Day",
+  "2027-06-03": "Queen Suthida's Birthday",
+  "2027-07-28": "King's Birthday",
+  "2027-08-12": "Queen Mother's Birthday & Mother's Day",
+  "2027-10-13": "King Bhumibol Memorial Day",
+  "2027-10-25": "Chulalongkorn Day (substitute)",
+  "2027-12-06": "Father's Day (substitute)",
+  "2027-12-31": "New Year's Eve"
 };
 const holOn = date => HOLIDAYS[date] || "";
 const fmtDM = new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short"});
